@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IA Conversations - Debate Qwen vs Phi</title>
+    <style>
+        :root {
+            --bg: #0f1117;
+            --surface: #1a1d27;
+            --surface-2: #242736;
+            --border: #2d3148;
+            --text: #e4e6f0;
+            --text-muted: #8b8fa3;
+            --qwen: #2962ff;
+            --qwen-bg: rgba(41, 98, 255, 0.08);
+            --phi: #dc3545;
+            --phi-bg: rgba(220, 53, 69, 0.08);
+            --accent: #7c4dff;
+            --accent-hover: #651fff;
+            --success: #00c853;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        header {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--qwen), var(--phi));
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .logo h1 {
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .logo span {
+            color: var(--text-muted);
+            font-size: 13px;
+            font-weight: 400;
+        }
+
+        /* Setup Panel */
+        .setup-panel {
+            max-width: 640px;
+            margin: 80px auto;
+            padding: 0 24px;
+            text-align: center;
+        }
+
+        .setup-panel h2 {
+            font-size: 32px;
+            margin-bottom: 8px;
+            background: linear-gradient(135deg, var(--qwen), var(--phi));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .setup-panel p {
+            color: var(--text-muted);
+            margin-bottom: 32px;
+            font-size: 15px;
+            line-height: 1.6;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .input-group input {
+            flex: 1;
+            padding: 14px 18px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            color: var(--text);
+            font-size: 15px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .input-group input:focus {
+            border-color: var(--accent);
+        }
+
+        .input-group input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .btn {
+            padding: 14px 28px;
+            border: none;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-hover);
+            transform: translateY(-1px);
+        }
+
+        .btn-danger {
+            background: var(--phi);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c82333;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text);
+        }
+
+        .btn-outline:hover {
+            background: var(--surface-2);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .suggestions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+        }
+
+        .suggestion-chip {
+            padding: 8px 16px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            color: var(--text-muted);
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .suggestion-chip:hover {
+            border-color: var(--accent);
+            color: var(--text);
+        }
+
+        /* Debate Panel */
+        .debate-panel {
+            display: none;
+            flex: 1;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .debate-panel.active {
+            display: flex;
+        }
+
+        .debate-header {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 12px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+
+        .debate-topic {
+            font-size: 15px;
+            font-weight: 500;
+        }
+
+        .debate-topic span {
+            color: var(--text-muted);
+            font-weight: 400;
+        }
+
+        .debate-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .debate-actions .btn {
+            padding: 8px 16px;
+            font-size: 13px;
+            border-radius: 8px;
+        }
+
+        /* Participants bar */
+        .participants {
+            display: flex;
+            justify-content: center;
+            gap: 32px;
+            padding: 12px 24px;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            flex-shrink: 0;
+        }
+
+        .participant {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .participant-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        .participant-dot.qwen {
+            background: var(--qwen);
+            box-shadow: 0 0 8px rgba(41, 98, 255, 0.5);
+        }
+
+        .participant-dot.phi {
+            background: var(--phi);
+            box-shadow: 0 0 8px rgba(220, 53, 69, 0.5);
+        }
+
+        .status-badge {
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-badge.live {
+            background: rgba(0, 200, 83, 0.15);
+            color: var(--success);
+            animation: pulse 2s infinite;
+        }
+
+        .status-badge.stopped {
+            background: rgba(139, 143, 163, 0.15);
+            color: var(--text-muted);
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Messages */
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .message {
+            max-width: 75%;
+            padding: 16px 20px;
+            border-radius: 16px;
+            animation: fadeIn 0.4s ease;
+            line-height: 1.6;
+            font-size: 14px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.qwen {
+            align-self: flex-start;
+            background: var(--qwen-bg);
+            border: 1px solid rgba(41, 98, 255, 0.2);
+            border-bottom-left-radius: 4px;
+        }
+
+        .message.phi {
+            align-self: flex-end;
+            background: var(--phi-bg);
+            border: 1px solid rgba(220, 53, 69, 0.2);
+            border-bottom-right-radius: 4px;
+        }
+
+        .message.system {
+            align-self: center;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            font-style: italic;
+            max-width: 60%;
+            text-align: center;
+        }
+
+        .message-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .message.qwen .message-header {
+            color: var(--qwen);
+        }
+
+        .message.phi .message-header {
+            color: var(--phi);
+        }
+
+        .message-time {
+            font-weight: 400;
+            color: var(--text-muted);
+        }
+
+        .message-content {
+            color: var(--text);
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .cursor-blink {
+            animation: blink 0.8s infinite;
+            color: var(--accent);
+            font-weight: bold;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        /* Typing indicator */
+        .typing-indicator {
+            display: none;
+            align-self: center;
+            padding: 12px 20px;
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+
+        .typing-indicator.visible {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .typing-dots span {
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            background: var(--text-muted);
+            border-radius: 50%;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes typing {
+            0%, 100% { opacity: 0.3; transform: scale(0.8); }
+            50% { opacity: 1; transform: scale(1); }
+        }
+
+        /* Turn counter */
+        .turn-counter {
+            padding: 12px 24px;
+            background: var(--surface);
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            color: var(--text-muted);
+            flex-shrink: 0;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text-muted);
+        }
+
+        /* History panel */
+        .history-sidebar {
+            display: none;
+            position: fixed;
+            top: 0;
+            right: 0;
+            width: 360px;
+            height: 100vh;
+            background: var(--surface);
+            border-left: 1px solid var(--border);
+            z-index: 100;
+            flex-direction: column;
+            box-shadow: -4px 0 24px rgba(0,0,0,0.3);
+        }
+
+        .history-sidebar.open {
+            display: flex;
+        }
+
+        .history-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .history-header h3 {
+            font-size: 16px;
+        }
+
+        .history-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px;
+        }
+
+        .history-item {
+            padding: 12px 16px;
+            border-radius: 10px;
+            margin-bottom: 8px;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            cursor: default;
+        }
+
+        .history-item h4 {
+            font-size: 14px;
+            margin-bottom: 4px;
+        }
+
+        .history-item p {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 20px;
+            cursor: pointer;
+        }
+
+        .close-btn:hover {
+            color: var(--text);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .message { max-width: 90%; }
+            .input-group { flex-direction: column; }
+            .debate-header { flex-direction: column; gap: 8px; }
+            .history-sidebar { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header>
+        <div class="logo">
+            <div class="logo-icon">⚡</div>
+            <div>
+                <h1>IA Conversations</h1>
+                <span>Qwen vs Phi</span>
+            </div>
+        </div>
+        <button class="btn btn-outline" onclick="toggleHistory()" id="historyBtn">
+            📋 Historial
+        </button>
+    </header>
+
+    <!-- Setup Panel -->
+    <div class="setup-panel" id="setupPanel">
+        <h2>Inicia un Debate</h2>
+        <p>Propón un tema y observa cómo Qwen y Phi debaten con posturas opuestas. La conversación continuará hasta que la detengas.</p>
+
+        <div class="input-group">
+            <input type="text" id="topicInput" placeholder="Escribe un tema de debate..." 
+                   onkeypress="if(event.key==='Enter') startDebate()">
+            <button class="btn btn-primary" onclick="startDebate()" id="startBtn">
+                🚀 Iniciar
+            </button>
+        </div>
+
+        <div class="suggestions">
+            <span class="suggestion-chip" onclick="setTopic('¿Es la IA una amenaza o una oportunidad para la humanidad?')">IA y humanidad</span>
+            <span class="suggestion-chip" onclick="setTopic('¿Debería ser obligatoria la educación universitaria?')">Educación</span>
+            <span class="suggestion-chip" onclick="setTopic('¿Es el capitalismo el mejor sistema económico?')">Economía</span>
+            <span class="suggestion-chip" onclick="setTopic('¿Deberían los humanos colonizar Marte?')">Colonizar Marte</span>
+            <span class="suggestion-chip" onclick="setTopic('¿Es mejor el software libre que el propietario?')">Software libre</span>
+            <span class="suggestion-chip" onclick="setTopic('¿Puede una máquina ser verdaderamente consciente?')">Consciencia IA</span>
+        </div>
+    </div>
+
+    <!-- Debate Panel -->
+    <div class="debate-panel" id="debatePanel">
+        <div class="debate-header">
+            <div class="debate-topic">
+                <span>Tema:</span> <span id="topicDisplay"></span>
+            </div>
+            <div class="debate-actions">
+                <button class="btn btn-outline" onclick="downloadTxt()">📄 TXT</button>
+                <button class="btn btn-outline" onclick="downloadPdf()">📕 PDF</button>
+                <button class="btn btn-danger" onclick="stopDebate()" id="stopBtn">⏹ Detener</button>
+                <button class="btn btn-outline" onclick="newDebate()" id="newBtn" style="display:none;">✨ Nuevo</button>
+            </div>
+        </div>
+
+        <div class="participants">
+            <div class="participant">
+                <span class="participant-dot qwen"></span>
+                Qwen <span style="color:var(--text-muted)">(A favor)</span>
+            </div>
+            <div id="statusBadge" class="status-badge live">EN VIVO</div>
+            <div class="participant">
+                <span class="participant-dot phi"></span>
+                Phi <span style="color:var(--text-muted)">(En contra)</span>
+            </div>
+        </div>
+
+        <div class="messages-container" id="messagesContainer">
+            <!-- Messages appear here -->
+        </div>
+
+        <div class="typing-indicator" id="typingIndicator">
+            <div class="typing-dots">
+                <span></span><span></span><span></span>
+            </div>
+            <span id="typingText">Los modelos están pensando...</span>
+        </div>
+
+        <div class="turn-counter">
+            <span id="turnCount">Turnos: 0</span>
+            <span id="debateTime">Tiempo: 00:00</span>
+        </div>
+    </div>
+
+    <!-- History Sidebar -->
+    <div class="history-sidebar" id="historySidebar">
+        <div class="history-header">
+            <h3>📋 Historial de Debates</h3>
+            <button class="close-btn" onclick="toggleHistory()">✕</button>
+        </div>
+        <div class="history-list" id="historyList">
+            <p style="color: var(--text-muted); text-align: center; padding: 20px;">
+                No hay debates anteriores
+            </p>
+        </div>
+    </div>
+
+    <script>
+        let currentConvId = null;
+        let eventSource = null;
+        let turnCount = 0;
+        let debateStartTime = null;
+        let timerInterval = null;
+        let isRunning = false;
+        let currentMsgDiv = null;      // Burbuja activa donde se escriben tokens
+        let currentContentEl = null;    // Elemento .message-content de la burbuja activa
+
+        function setTopic(topic) {
+            document.getElementById('topicInput').value = topic;
+        }
+
+        async function startDebate() {
+            const topic = document.getElementById('topicInput').value.trim();
+            if (!topic) return;
+
+            const btn = document.getElementById('startBtn');
+            btn.disabled = true;
+            btn.innerHTML = '⏳ Iniciando...';
+
+            try {
+                const res = await fetch('/api/start', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ topic })
+                });
+
+                const data = await res.json();
+                if (data.error) {
+                    alert(data.error);
+                    return;
+                }
+
+                currentConvId = data.conversation_id;
+                turnCount = 0;
+                isRunning = true;
+                currentMsgDiv = null;
+                currentContentEl = null;
+
+                document.getElementById('setupPanel').style.display = 'none';
+                document.getElementById('debatePanel').classList.add('active');
+                document.getElementById('topicDisplay').textContent = topic;
+                document.getElementById('messagesContainer').innerHTML = '';
+                document.getElementById('stopBtn').style.display = '';
+                document.getElementById('newBtn').style.display = 'none';
+                document.getElementById('statusBadge').className = 'status-badge live';
+                document.getElementById('statusBadge').textContent = 'EN VIVO';
+                document.getElementById('typingIndicator').classList.add('visible');
+
+                debateStartTime = Date.now();
+                timerInterval = setInterval(updateTimer, 1000);
+
+                connectSSE();
+            } catch (e) {
+                alert('Error al iniciar el debate: ' + e.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '🚀 Iniciar';
+            }
+        }
+
+        function connectSSE() {
+            if (eventSource) eventSource.close();
+            eventSource = new EventSource(`/api/stream/${currentConvId}`);
+
+            eventSource.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+
+                if (data.done) {
+                    onDebateEnd();
+                    return;
+                }
+                if (data.error) {
+                    alert(data.error);
+                    return;
+                }
+
+                handleEvent(data);
+            };
+
+            eventSource.onerror = () => {
+                if (isRunning) {
+                    setTimeout(() => connectSSE(), 2000);
+                }
+            };
+        }
+
+        function handleEvent(evt) {
+            const container = document.getElementById('messagesContainer');
+
+            switch (evt.type) {
+                case 'msg_start': {
+                    // Crear nueva burbuja de mensaje
+                    let type = 'system';
+                    if (evt.role.includes('Qwen')) type = 'qwen';
+                    else if (evt.role.includes('Phi')) type = 'phi';
+
+                    turnCount++;
+                    document.getElementById('turnCount').textContent = `Turnos: ${turnCount}`;
+
+                    const label = type === 'qwen' ? '🟦 Qwen (A favor)' : '🟥 Phi (En contra)';
+
+                    const div = document.createElement('div');
+                    div.className = `message ${type}`;
+                    div.innerHTML = `
+                        <div class="message-header">
+                            ${label}
+                            <span class="message-time">${evt.timestamp}</span>
+                        </div>
+                        <div class="message-content"><span class="cursor-blink">▍</span></div>
+                    `;
+
+                    container.appendChild(div);
+                    currentMsgDiv = div;
+                    currentContentEl = div.querySelector('.message-content');
+
+                    // Ocultar indicador de typing cuando empieza a escribir
+                    document.getElementById('typingIndicator').classList.remove('visible');
+
+                    scrollToBottom();
+                    break;
+                }
+
+                case 'token': {
+                    // Añadir token a la burbuja activa
+                    if (currentContentEl) {
+                        // Quitar cursor y añadir token
+                        const cursor = currentContentEl.querySelector('.cursor-blink');
+                        const textNode = document.createTextNode(evt.token);
+                        if (cursor) {
+                            currentContentEl.insertBefore(textNode, cursor);
+                        } else {
+                            currentContentEl.appendChild(textNode);
+                        }
+                        scrollToBottom();
+                    }
+                    break;
+                }
+
+                case 'msg_end': {
+                    // Quitar cursor de la burbuja
+                    if (currentContentEl) {
+                        const cursor = currentContentEl.querySelector('.cursor-blink');
+                        if (cursor) cursor.remove();
+                    }
+                    currentMsgDiv = null;
+                    currentContentEl = null;
+
+                    // Mostrar typing indicator para el siguiente turno
+                    if (isRunning) {
+                        document.getElementById('typingIndicator').classList.add('visible');
+                    }
+                    break;
+                }
+
+                case 'system': {
+                    // Quitar cursor pendiente si existe
+                    if (currentContentEl) {
+                        const cursor = currentContentEl.querySelector('.cursor-blink');
+                        if (cursor) cursor.remove();
+                    }
+                    currentMsgDiv = null;
+                    currentContentEl = null;
+
+                    const div = document.createElement('div');
+                    div.className = 'message system';
+                    div.innerHTML = `<div class="message-content">${escapeHtml(evt.content)}</div>`;
+                    container.appendChild(div);
+                    scrollToBottom();
+                    break;
+                }
+            }
+        }
+
+        function scrollToBottom() {
+            const container = document.getElementById('messagesContainer');
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        async function stopDebate() {
+            if (!currentConvId) return;
+            isRunning = false;
+
+            try {
+                await fetch(`/api/stop/${currentConvId}`, { method: 'POST' });
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        function onDebateEnd() {
+            isRunning = false;
+            if (eventSource) eventSource.close();
+            if (timerInterval) clearInterval(timerInterval);
+
+            document.getElementById('statusBadge').className = 'status-badge stopped';
+            document.getElementById('statusBadge').textContent = 'FINALIZADO';
+            document.getElementById('typingIndicator').classList.remove('visible');
+            document.getElementById('stopBtn').style.display = 'none';
+            document.getElementById('newBtn').style.display = '';
+        }
+
+        function newDebate() {
+            document.getElementById('debatePanel').classList.remove('active');
+            document.getElementById('setupPanel').style.display = '';
+            document.getElementById('topicInput').value = '';
+            currentConvId = null;
+            turnCount = 0;
+            currentMsgDiv = null;
+            currentContentEl = null;
+        }
+
+        function updateTimer() {
+            if (!debateStartTime) return;
+            const elapsed = Math.floor((Date.now() - debateStartTime) / 1000);
+            const mins = String(Math.floor(elapsed / 60)).padStart(2, '0');
+            const secs = String(elapsed % 60).padStart(2, '0');
+            document.getElementById('debateTime').textContent = `Tiempo: ${mins}:${secs}`;
+        }
+
+        function downloadTxt() {
+            if (currentConvId) window.open(`/api/download/txt/${currentConvId}`, '_blank');
+        }
+
+        function downloadPdf() {
+            if (currentConvId) window.open(`/api/download/pdf/${currentConvId}`, '_blank');
+        }
+
+        async function toggleHistory() {
+            const sidebar = document.getElementById('historySidebar');
+            if (sidebar.classList.contains('open')) {
+                sidebar.classList.remove('open');
+            } else {
+                sidebar.classList.add('open');
+                await loadHistory();
+            }
+        }
+
+        async function loadHistory() {
+            try {
+                const res = await fetch('/api/history');
+                const data = await res.json();
+                const list = document.getElementById('historyList');
+
+                if (data.length === 0) {
+                    list.innerHTML = '<p style="color: var(--text-muted); text-align: center; padding: 20px;">No hay debates anteriores</p>';
+                    return;
+                }
+
+                list.innerHTML = data.map(conv => `
+                    <div class="history-item">
+                        <h4>${escapeHtml(conv.topic)}</h4>
+                        <p>${conv.created_at} · ${conv.messages_count} mensajes · ${conv.running ? '🟢 En curso' : '⏹ Finalizado'}</p>
+                    </div>
+                `).join('');
+            } catch (e) {
+                console.error(e);
+            }
+        }
+    </script>
+</body>
+</html>
